@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>سجل الأرقام</title>
 <style>
-  /* ===== الألوان كلها هنا — غيّرها عشان تطابق مخزني بالظبط ===== */
   :root {
     --primary: #1e6fd9;
     --primary-soft: #e8f0fc;
@@ -28,18 +27,18 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.5; }
 
-  /* الشريط العلوي */
   .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 16px; position: sticky; top: 0; z-index: 5; }
-  .topbar-in { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+  .topbar-in { max-width: 640px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .topbar h1 { font-size: 18px; font-weight: 700; }
   .topbar small { color: var(--muted); font-size: 12px; display: block; font-weight: 400; }
+  .top-actions { display: flex; gap: 8px; align-items: center; }
   .btn { border: 0; border-radius: 10px; padding: 10px 16px; font-size: 15px; font-family: inherit; cursor: pointer; font-weight: 600; }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-sm { padding: 8px 12px; font-size: 13px; }
 
   .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
 
-  /* كروت الإحصائيات */
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
   .stat { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 8px; text-align: center; cursor: pointer; transition: border-color .15s; }
   .stat b { display: block; font-size: 22px; font-weight: 700; }
@@ -47,33 +46,24 @@
   .stat.active { border-color: var(--primary); background: var(--primary-soft); }
   .stat.ok b { color: var(--ok); } .stat.bad b { color: var(--bad); }
 
-  /* البحث */
   .search { width: 100%; padding: 12px 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: var(--radius); font-size: 15px; font-family: inherit; margin-bottom: 14px; outline: none; }
   .search:focus { border-color: var(--primary); }
 
-  /* القائمة */
   .list { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  .item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .item:last-child { border-bottom: 0; }
+  .item.pressing { background: var(--primary-soft); }
+  .item.pinned { background: var(--primary-soft); }
   .info { flex: 1; min-width: 0; }
   .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .shop { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .phone { font-size: 14px; color: var(--primary); text-decoration: none; direction: ltr; unicode-bidi: embed; display: inline-block; }
+  .by { font-size: 11.5px; color: var(--muted); margin-inline-start: 8px; }
   .pill { border: 0; border-radius: 20px; padding: 6px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; }
   .pill.yes { background: var(--ok-soft); color: var(--ok); }
   .pill.no { background: var(--bad-soft); color: var(--bad); }
-  .icon-btn { background: none; border: 0; color: var(--muted); font-size: 17px; cursor: pointer; padding: 6px; border-radius: 8px; }
-  .icon-btn:hover { background: var(--bg); }
-  .item { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-  .item.pressing { background: var(--primary-soft); }
-  .act-name { font-weight: 700; margin-bottom: 12px; text-align: center; }
-  .act-btn { display: block; width: 100%; padding: 14px; border: 0; border-radius: 10px; font-size: 16px; font-family: inherit; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
-  .act-edit { background: var(--primary-soft); color: var(--primary); }
-  .act-del { background: var(--bad-soft); color: var(--bad); }
-  .act-cancel { background: var(--bg); color: var(--muted); margin-bottom: 0; }
   .empty { text-align: center; color: var(--muted); padding: 32px 16px; }
 
-  /* نافذة الإضافة */
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; justify-content: center; z-index: 10; }
   .overlay.show { display: flex; }
   .sheet { background: var(--card); width: 100%; max-width: 640px; border-radius: 18px 18px 0 0; padding: 18px 16px 22px; max-height: 92vh; overflow-y: auto; }
@@ -89,14 +79,34 @@
   .error { color: var(--bad); font-size: 13px; min-height: 18px; margin-bottom: 6px; }
   .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 6px; }
   .actions .btn { padding: 13px; }
+
+  .act-name { font-weight: 700; margin-bottom: 12px; text-align: center; }
+  .act-btn { display: block; width: 100%; padding: 14px; border: 0; border-radius: 10px; font-size: 16px; font-family: inherit; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+  .act-pin { background: var(--ok-soft); color: var(--ok); }
+  .act-edit { background: var(--primary-soft); color: var(--primary); }
+  .act-del { background: var(--bad-soft); color: var(--bad); }
+  .act-cancel { background: var(--bg); color: var(--muted); margin-bottom: 0; }
+
+  /* شاشة الدخول */
+  .login { position: fixed; inset: 0; background: var(--bg); z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .login.show { display: flex; }
+  .login-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px 18px; width: 100%; max-width: 380px; }
+  .login-card h2 { margin-bottom: 4px; }
+  .login-card p { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .login-card .btn { width: 100%; padding: 13px; margin-top: 4px; }
+  .setup-warn { background: var(--bad-soft); color: var(--bad); border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 12px; display: none; }
+  .conn { font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
 
 <div class="topbar">
   <div class="topbar-in">
-    <h1>سجل الأرقام <small>تابع مين خد رقمك</small></h1>
-    <button class="btn btn-primary" id="openAdd">+ إضافة</button>
+    <h1>سجل الأرقام <small id="connState">تابع مين خد رقمك</small></h1>
+    <div class="top-actions">
+      <button class="btn btn-ghost btn-sm" id="logout">خروج</button>
+      <button class="btn btn-primary" id="openAdd">+ إضافة</button>
+    </div>
   </div>
 </div>
 
@@ -110,6 +120,19 @@
   <input class="search" type="search" id="search" placeholder="بحث بالاسم أو المحل أو الرقم">
 
   <div class="list" id="list"></div>
+</div>
+
+<!-- شاشة الدخول -->
+<div class="login" id="login">
+  <div class="login-card">
+    <h2>تسجيل الدخول</h2>
+    <p>ادخل بالإيميل والباسورد اللي اتعملولك.</p>
+    <div class="setup-warn" id="setupWarn">لسه ماحطيتش إعدادات Firebase في الملف (firebaseConfig).</div>
+    <div class="field"><label>الإيميل</label><input type="email" id="email" autocomplete="username" dir="ltr"></div>
+    <div class="field"><label>الباسورد</label><input type="password" id="password" autocomplete="current-password" dir="ltr"></div>
+    <div class="error" id="loginError"></div>
+    <button class="btn btn-primary" id="loginBtn">دخول</button>
+  </div>
 </div>
 
 <!-- نافذة إضافة / تعديل -->
@@ -134,29 +157,126 @@
   </div>
 </div>
 
-<!-- نافذة الخيارات (بتظهر بالضغطة المطولة) -->
+<!-- نافذة الخيارات (ضغطة مطولة) -->
 <div class="overlay" id="actOverlay">
   <div class="sheet">
     <div class="act-name" id="actName"></div>
+    <button class="act-btn act-pin" id="actPin">📌 تثبيت</button>
     <button class="act-btn act-edit" id="actEdit">✎ تعديل</button>
     <button class="act-btn act-del" id="actDel">🗑 مسح العميل</button>
     <button class="act-btn act-cancel" id="actCancel">إلغاء</button>
   </div>
 </div>
 
-<script>
-  const LONG_PRESS_MS = 700; // مدة الضغطة المطولة بالميلي ثانية (1000 = ثانية)
-  // نفس مفتاح النسخة القديمة، فبياناتك القديمة هتفضل موجودة
-  const KEY = "contacts_tracker_v1";
-  let items = [];
-  let filter = "all";
-  let got = true;
-  let editingId = null;
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+  import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+           collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy }
+    from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-  try { items = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { items = []; }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+  // ============ الصق إعدادات Firebase بتاعتك هنا ============
+  const firebaseConfig = {
+    apiKey: "PASTE_HERE",
+    authDomain: "PASTE_HERE",
+    projectId: "PASTE_HERE",
+    storageBucket: "PASTE_HERE",
+    messagingSenderId: "PASTE_HERE",
+    appId: "PASTE_HERE"
+  };
+  // ==========================================================
+
+  const LONG_PRESS_MS = 1000;       // مدة الضغطة المطولة (1000 = ثانية)
+  const OLD_LOCAL_KEY = "contacts_tracker_v1"; // بياناتك القديمة المحفوظة على الموبايل
   const $ = (id) => document.getElementById(id);
 
+  const configured = !String(firebaseConfig.apiKey).startsWith("PASTE");
+  if (!configured) {
+    $("setupWarn").style.display = "block";
+    $("login").classList.add("show");
+    $("loginBtn").disabled = true;
+  }
+
+  let items = [], filter = "all", got = true, editingId = null, actItem = null;
+  let auth, col, unsub = null, userEmail = "";
+
+  if (configured) {
+    const app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    const db = initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    });
+    col = collection(db, "contacts");
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsub) { unsub(); unsub = null; }
+      if (!user) {
+        items = []; render();
+        $("login").classList.add("show");
+        return;
+      }
+      userEmail = user.email || "";
+      $("login").classList.remove("show");
+      unsub = onSnapshot(
+        query(col, orderBy("createdAt", "desc")),
+        { includeMetadataChanges: true },
+        (snap) => {
+          items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          $("connState").textContent = snap.metadata.fromCache && snap.metadata.hasPendingWrites
+            ? "في انتظار النت…" : "متزامن ✓";
+          render();
+        },
+        (err) => {
+          $("connState").textContent = "مفيش صلاحية أو في مشكلة اتصال";
+          console.error(err);
+        }
+      );
+      offerMigration();
+    });
+  }
+
+  // ---------- دخول / خروج ----------
+  async function doLogin() {
+    $("loginError").textContent = "";
+    try {
+      await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+      $("password").value = "";
+    } catch (e) {
+      $("loginError").textContent = "الإيميل أو الباسورد غلط";
+    }
+  }
+  $("loginBtn").onclick = doLogin;
+  $("password").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+  $("logout").onclick = () => { if (auth && confirm("تخرج؟")) signOut(auth); };
+
+  // ---------- رفع البيانات القديمة اللي على الموبايل مرة واحدة ----------
+  async function offerMigration() {
+    let old = [];
+    try { old = JSON.parse(localStorage.getItem(OLD_LOCAL_KEY)) || []; } catch (e) {}
+    if (!old.length) return;
+    if (!confirm("لقيت " + old.length + " شخص محفوظين على الموبايل ده. أرفعهم للسحابة؟")) return;
+    try {
+      for (const o of old) {
+        await setDoc(doc(col, String(o.id)), {
+          name: o.name, shop: o.shop || "", phone: o.phone,
+          got: !!o.got, pinned: !!o.pinned, createdAt: o.id, addedBy: userEmail
+        });
+      }
+      localStorage.setItem(OLD_LOCAL_KEY + "_backup", JSON.stringify(old)); // نسخة احتياطية
+      localStorage.removeItem(OLD_LOCAL_KEY);
+      alert("تم الرفع ✓");
+    } catch (e) {
+      alert("حصلت مشكلة في الرفع: " + e.message);
+    }
+  }
+
+  // ---------- عمليات البيانات ----------
+  async function run(fn) {
+    try { await fn(); } catch (e) { alert("العملية ماتمتش: " + (e.code || e.message)); }
+  }
+
+  // ---------- نافذة الإضافة / التعديل ----------
   function setGot(v) {
     got = v;
     $("btnYes").classList.toggle("on", v);
@@ -169,14 +289,14 @@
     editingId = item ? item.id : null;
     $("sheetTitle").textContent = item ? "تعديل البيانات" : "إضافة شخص";
     $("name").value = item ? item.name : "";
-    $("shop").value = item ? item.shop : "";
+    $("shop").value = item ? item.shop || "" : "";
     $("phone").value = item ? item.phone : "";
     $("error").textContent = "";
-    setGot(item ? item.got : true);
+    setGot(item ? !!item.got : true);
     $("overlay").classList.add("show");
     if (!item) setTimeout(() => $("name").focus(), 50);
   }
-  function closeSheet() { $("overlay").classList.remove("show"); }
+  const closeSheet = () => $("overlay").classList.remove("show");
 
   $("openAdd").onclick = () => openSheet(null);
   $("cancel").onclick = closeSheet;
@@ -187,15 +307,19 @@
     const shop = $("shop").value.trim();
     const phone = $("phone").value.trim();
     if (!name || !phone) { $("error").textContent = "اكتب الاسم ورقم التليفون"; return; }
-    if (editingId) {
-      const it = items.find((x) => x.id === editingId);
-      if (it) { it.name = name; it.shop = shop; it.phone = phone; it.got = got; }
+    const id = editingId;
+    closeSheet();
+    if (id) {
+      run(() => updateDoc(doc(col, id), { name, shop, phone, got }));
     } else {
-      items.unshift({ id: Date.now(), name, shop, phone, got });
+      const now = Date.now();
+      run(() => setDoc(doc(col, String(now)), {
+        name, shop, phone, got, pinned: false, createdAt: now, addedBy: userEmail
+      }));
     }
-    save(); closeSheet(); render();
   };
 
+  // ---------- الفلاتر والبحث ----------
   document.querySelectorAll(".stat").forEach((el) => {
     el.onclick = () => {
       filter = el.dataset.filter;
@@ -205,6 +329,7 @@
   });
   $("search").oninput = render;
 
+  // ---------- العرض ----------
   function render() {
     $("cAll").textContent = items.length;
     $("cYes").textContent = items.filter((i) => i.got).length;
@@ -214,8 +339,9 @@
     const shown = items.filter((i) => {
       if (filter === "yes" && !i.got) return false;
       if (filter === "no" && i.got) return false;
-      return !q || (i.name + " " + i.shop + " " + i.phone).toLowerCase().includes(q);
+      return !q || ((i.name || "") + " " + (i.shop || "") + " " + (i.phone || "")).toLowerCase().includes(q);
     });
+    shown.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 
     const list = $("list");
     list.innerHTML = "";
@@ -229,12 +355,12 @@
 
     shown.forEach((i) => {
       const row = document.createElement("div");
-      row.className = "item";
+      row.className = "item" + (i.pinned ? " pinned" : "");
 
       const info = document.createElement("div");
       info.className = "info";
       const n = document.createElement("div");
-      n.className = "name"; n.textContent = i.name;
+      n.className = "name"; n.textContent = (i.pinned ? "📌 " : "") + i.name;
       info.appendChild(n);
       if (i.shop) {
         const s = document.createElement("div");
@@ -243,15 +369,20 @@
       }
       const p = document.createElement("a");
       p.className = "phone"; p.textContent = i.phone;
-      p.href = "tel:" + i.phone.replace(/[^\d+]/g, "");
+      p.href = "tel:" + String(i.phone).replace(/[^\d+]/g, "");
       info.appendChild(p);
+      if (i.addedBy) {
+        const by = document.createElement("span");
+        by.className = "by"; by.textContent = "سجّله: " + i.addedBy.split("@")[0];
+        info.appendChild(by);
+      }
 
       const pill = document.createElement("button");
       pill.className = "pill " + (i.got ? "yes" : "no");
       pill.textContent = i.got ? "خد رقمي" : "مخدش";
-      pill.onclick = () => { i.got = !i.got; save(); render(); };
+      pill.onclick = () => run(() => updateDoc(doc(col, i.id), { got: !i.got }));
 
-      // ضغطة مطولة على الصف (غير زرار الحالة) تفتح التعديل/المسح
+      // ضغطة مطولة = نافذة الخيارات
       let timer = null, fired = false, sx = 0, sy = 0;
       const cancel = () => { clearTimeout(timer); row.classList.remove("pressing"); };
       row.addEventListener("pointerdown", (e) => {
@@ -269,7 +400,6 @@
       });
       ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => row.addEventListener(ev, cancel));
       row.addEventListener("contextmenu", (e) => e.preventDefault());
-      // لو الضغطة كانت مطولة، متفتحش الاتصال بالرقم
       row.addEventListener("click", (e) => { if (fired) { e.preventDefault(); fired = false; } }, true);
 
       row.append(info, pill);
@@ -277,23 +407,24 @@
     });
   }
 
-  // نافذة الخيارات
-  let actItem = null;
+  // ---------- نافذة الخيارات ----------
   function openActions(item) {
     actItem = item;
     $("actName").textContent = item.name + (item.shop ? " — " + item.shop : "");
+    $("actPin").textContent = item.pinned ? "📌 إلغاء التثبيت" : "📌 تثبيت";
     $("actOverlay").classList.add("show");
   }
-  function closeActions() { $("actOverlay").classList.remove("show"); }
+  const closeActions = () => $("actOverlay").classList.remove("show");
   $("actCancel").onclick = closeActions;
   $("actOverlay").onclick = (e) => { if (e.target === $("actOverlay")) closeActions(); };
+  $("actPin").onclick = () => {
+    const it = actItem; closeActions();
+    if (it) run(() => updateDoc(doc(col, it.id), { pinned: !it.pinned }));
+  };
   $("actEdit").onclick = () => { const it = actItem; closeActions(); openSheet(it); };
   $("actDel").onclick = () => {
     const it = actItem; closeActions();
-    if (it && confirm("تمسح " + it.name + "؟")) {
-      items = items.filter((x) => x.id !== it.id);
-      save(); render();
-    }
+    if (it && confirm("تمسح " + it.name + "؟")) run(() => deleteDoc(doc(col, it.id)));
   };
 
   render();
