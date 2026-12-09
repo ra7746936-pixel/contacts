@@ -173,7 +173,7 @@
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
   import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-           collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy }
+           collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, writeBatch }
     from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
   // ============ الصق إعدادات Firebase بتاعتك هنا ============
@@ -199,12 +199,12 @@
   }
 
   let items = [], filter = "all", got = true, editingId = null, actItem = null;
-  let auth, col, unsub = null, userEmail = "";
+  let auth, db, col, unsub = null, userEmail = "";
 
   if (configured) {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
-    const db = initializeFirestore(app, {
+    db = initializeFirestore(app, {
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
     });
     col = collection(db, "contacts");
@@ -224,11 +224,11 @@
         (snap) => {
           items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           $("connState").textContent = snap.metadata.fromCache && snap.metadata.hasPendingWrites
-            ? "في انتظار النت…" : "متزامن ✓";
+            ? "في انتظار النت…" : "متزامن ✓ — " + userEmail;
           render();
         },
         (err) => {
-          $("connState").textContent = "مفيش صلاحية أو في مشكلة اتصال";
+          $("connState").textContent = "مفيش صلاحية (" + (err.code || "?") + ") — " + userEmail;
           console.error(err);
         }
       );
@@ -257,17 +257,28 @@
     if (!old.length) return;
     if (!confirm("لقيت " + old.length + " شخص محفوظين على الموبايل ده. أرفعهم للسحابة؟")) return;
     try {
-      for (const o of old) {
-        await setDoc(doc(col, String(o.id)), {
-          name: o.name, shop: o.shop || "", phone: o.phone,
-          got: !!o.got, pinned: !!o.pinned, createdAt: o.id, addedBy: userEmail
+      // كل البيانات في عملية واحدة: يا تترفع كلها يا ماتترفعش (ومفيش تكرار لو اتعادت)
+      localStorage.setItem(OLD_LOCAL_KEY + "_backup", JSON.stringify(old)); // نسخة احتياطية الأول
+      const base = Date.now();
+      const batch = writeBatch(db);
+      old.forEach((o, idx) => {
+        const id = String(o && o.id != null ? o.id : base - idx);
+        const created = Number(o && o.id) || (base - idx);
+        batch.set(doc(col, id), {
+          name: String((o && o.name) || ""),
+          shop: String((o && o.shop) || ""),
+          phone: String((o && o.phone) || ""),
+          got: !!(o && o.got),
+          pinned: !!(o && o.pinned),
+          createdAt: created,
+          addedBy: userEmail
         });
-      }
-      localStorage.setItem(OLD_LOCAL_KEY + "_backup", JSON.stringify(old)); // نسخة احتياطية
+      });
+      await batch.commit();
       localStorage.removeItem(OLD_LOCAL_KEY);
-      alert("تم الرفع ✓");
+      alert("تم رفع " + old.length + " شخص ✓");
     } catch (e) {
-      alert("حصلت مشكلة في الرفع: " + e.message);
+      alert("الرفع ماتمش (" + (e.code || e.message) + "). بياناتك لسه موجودة ومحدش اتمسح.");
     }
   }
 
