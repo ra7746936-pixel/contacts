@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استرجاع البيانات</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; background: #f5f6f8; color: #1f2937; padding: 16px; max-width: 640px; margin: 0 auto; line-height: 1.6; }
+  @media (prefers-color-scheme: dark) { body { background: #14171c; color: #e5e7eb; } .card { background: #1d2128 !important; border-color: #2b303a !important; } textarea { background: #14171c !important; color: #e5e7eb !important; border-color: #2b303a !important; } }
+  h1 { font-size: 20px; margin-bottom: 6px; }
+  p.sub { color: #6b7280; font-size: 13px; margin-bottom: 14px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { font-size: 15px; margin-bottom: 8px; }
+  .row { padding: 8px 0; border-bottom: 1px solid #e5e7eb33; font-size: 14px; }
+  .row:last-child { border-bottom: 0; }
+  .muted { color: #6b7280; font-size: 12.5px; }
+  .ltr { direction: ltr; unicode-bidi: embed; display: inline-block; }
+  .btn { border: 0; border-radius: 10px; padding: 11px 14px; font-size: 15px; font-family: inherit; font-weight: 600; cursor: pointer; background: #1e6fd9; color: #fff; margin: 4px 4px 0 0; }
+  textarea { width: 100%; height: 160px; margin-top: 8px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 13px; direction: ltr; }
+  .none { color: #b91c1c; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>استرجاع البيانات المحفوظة على الموبايل ده</h1>
+<p class="sub">الصفحة دي بتقرا بس ومبتمسحش ولا بتغير أي حاجة.</p>
+<div id="out"></div>
+
+<script>
+  const out = document.getElementById("out");
+  const KEYS = ["contacts_tracker_v1", "contacts_tracker_v1_backup"];
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function toCSV(list) {
+    const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const lines = [["الاسم", "المحل", "الرقم", "خد رقمي"].map(esc).join(",")];
+    list.forEach((i) => lines.push([i.name, i.shop, i.phone, i.got ? "نعم" : "لا"].map(esc).join(",")));
+    return lines.join("\n");
+  }
+
+  let found = 0;
+  KEYS.forEach((key) => {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
+    if (!list.length) return;
+    found++;
+
+    const card = el("div", "card");
+    card.appendChild(el("h2", "", (key.endsWith("backup") ? "نسخة احتياطية" : "البيانات الأصلية") + " — " + list.length + " شخص"));
+
+    list.forEach((i) => {
+      const r = el("div", "row");
+      r.appendChild(el("b", "", i.name || "(بدون اسم)"));
+      if (i.shop) r.appendChild(el("span", "muted", "  —  " + i.shop));
+      r.appendChild(el("br"));
+      const ph = el("span", "ltr", i.phone || ""); r.appendChild(ph);
+      r.appendChild(el("span", "muted", i.got ? "   ✅ خد رقمي" : "   ❌ مخدش"));
+      card.appendChild(r);
+    });
+
+    const csv = toCSV(list);
+    const ta = el("textarea"); ta.value = csv; ta.readOnly = true;
+
+    const copy = el("button", "btn", "نسخ كل البيانات");
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(csv); copy.textContent = "اتنسخت ✓"; }
+      catch (e) { ta.select(); copy.textContent = "حدد النص واعمل نسخ يدوي"; }
+    };
+    const dl = el("button", "btn", "تنزيل ملف Excel (CSV)");
+    dl.onclick = () => {
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "contacts.csv"; a.click();
+    };
+    card.append(copy, dl, ta);
+    out.appendChild(card);
+  });
+
+  if (!found) {
+    const card = el("div", "card");
+    card.appendChild(el("div", "none", "مفيش بيانات محفوظة على المتصفح ده بالرابط ده."));
+    card.appendChild(el("p", "muted", "ممكن تكون البيانات اتسجلت من متصفح تاني، أو من رابط مختلف، أو تكون بيانات المتصفح اتمسحت."));
+    out.appendChild(card);
+  }
+
+  // كل المفاتيح الموجودة على الدومين ده (للتشخيص)
+  const all = [];
+  for (let i = 0; i < localStorage.length; i++) all.push(localStorage.key(i));
+  const diag = el("div", "card");
+  diag.appendChild(el("h2", "", "مفاتيح التخزين الموجودة على الرابط ده"));
+  diag.appendChild(el("div", "muted ltr", all.length ? all.join(" , ") : "(فاضي)"));
+  diag.appendChild(el("div", "muted", "الرابط: " + location.origin));
+  out.appendChild(diag);
+</script>
+</body>
+</html>
