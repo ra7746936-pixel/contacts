@@ -64,6 +64,8 @@
   .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   .toast.yes { background: #16a34a; }
   .toast.no { background: #dc2626; }
+  .menu-btn { background: none; border: 0; color: var(--muted); font-size: 24px; line-height: 1; width: 40px; height: 40px; border-radius: 10px; cursor: pointer; flex-shrink: 0; }
+  .menu-btn:active { background: var(--bg); }
   .pill { border: 0; border-radius: 20px; padding: 6px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; }
   .pill.yes { background: var(--ok-soft); color: var(--ok); }
   .pill.no { background: var(--bad-soft); color: var(--bad); }
@@ -194,7 +196,7 @@
   };
   // ==========================================================
 
-  const LONG_PRESS_MS = 1000;       // مدة الضغطة المطولة (1000 = ثانية)
+  const LONG_PRESS_MS = 500;        // مدة الضغطة المطولة (1000 = ثانية)
   const OLD_LOCAL_KEY = "contacts_tracker_v1"; // بياناتك القديمة المحفوظة على الموبايل
   const $ = (id) => document.getElementById(id);
 
@@ -352,13 +354,8 @@
   // رسايل عشوائية بتظهر مع كل عميل جديد — زوّد عليها براحتك
   const MSG_YES = [
     "أشطر بنوتة في الدنيا 💪✨",
-    "أحلى حد يسجل 😍🔥",
-    "شغل نضيف يا باشا 👏😎",
-    "عميل جديد في الجيب 💼🤑",
-    "ضربة معلم 🔥👌",
-    "تسلم إيدك 🙌💖",
-    "إيه الجمال ده 🤩",
-    "كده نبيع! 🎉"
+    "أحلى حد يشتغل 😍🔥",
+    "بحبك❤️😘"
   ];
   const MSG_NO = [
     "وشك فقر كده 😂💔",
@@ -462,27 +459,14 @@
       pill.textContent = i.got ? "خد رقمي" : "مخدش";
       pill.onclick = () => run(() => updateDoc(doc(col, i.id), { got: !i.got }));
 
-      // ضغطة مطولة = نافذة الخيارات
-      let timer = null, fired = false, sx = 0, sy = 0;
-      const cancel = () => { clearTimeout(timer); row.classList.remove("pressing"); };
-      row.addEventListener("pointerdown", (e) => {
-        if (e.target === pill) return;
-        fired = false; sx = e.clientX; sy = e.clientY;
-        row.classList.add("pressing");
-        timer = setTimeout(() => {
-          fired = true; row.classList.remove("pressing");
-          if (navigator.vibrate) navigator.vibrate(30);
-          openActions(i);
-        }, LONG_PRESS_MS);
-      });
-      row.addEventListener("pointermove", (e) => {
-        if (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) cancel();
-      });
-      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => row.addEventListener(ev, cancel));
-      row.addEventListener("contextmenu", (e) => e.preventDefault());
-      row.addEventListener("click", (e) => { if (fired) { e.preventDefault(); fired = false; } }, true);
+      // زرار ⋮ في الجنب بيفتح (تثبيت / تعديل / مسح)
+      const menu = document.createElement("button");
+      menu.className = "menu-btn";
+      menu.textContent = "⋮";
+      menu.setAttribute("aria-label", "خيارات");
+      menu.onclick = () => openActions(i);
 
-      row.append(info, pill);
+      row.append(info, pill, menu);
       list.appendChild(row);
     });
   }
