@@ -60,6 +60,10 @@
   .phone { font-size: 14px; color: var(--primary); text-decoration: none; direction: ltr; unicode-bidi: embed; display: inline-block; }
   .by { font-size: 11.5px; color: var(--muted); margin-inline-start: 8px; }
   .meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%) translateY(20px); color: #fff; padding: 13px 20px; border-radius: 14px; font-size: 16px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 60; max-width: 90%; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.yes { background: #16a34a; }
+  .toast.no { background: #dc2626; }
   .pill { border: 0; border-radius: 20px; padding: 6px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; }
   .pill.yes { background: var(--ok-soft); color: var(--ok); }
   .pill.no { background: var(--bad-soft); color: var(--bad); }
@@ -168,6 +172,8 @@
     <button class="act-btn act-cancel" id="actCancel">إلغاء</button>
   </div>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
@@ -328,6 +334,7 @@
       run(() => setDoc(doc(col, String(now)), {
         name, shop, phone, got, pinned: false, createdAt: now, addedBy: userEmail
       }));
+      toast(got);
     }
   };
 
@@ -342,6 +349,39 @@
   $("search").oninput = render;
 
   // ---------- العرض ----------
+  // رسايل عشوائية بتظهر مع كل عميل جديد — زوّد عليها براحتك
+  const MSG_YES = [
+    "أشطر بنوتة في الدنيا 💪✨",
+    "أحلى حد يسجل 😍🔥",
+    "شغل نضيف يا باشا 👏😎",
+    "عميل جديد في الجيب 💼🤑",
+    "ضربة معلم 🔥👌",
+    "تسلم إيدك 🙌💖",
+    "إيه الجمال ده 🤩",
+    "كده نبيع! 🎉"
+  ];
+  const MSG_NO = [
+    "وشك فقر كده 😂💔",
+    "مخدش الرقم؟ العوض على الله 🤲😂",
+    "حظك وحش المرة دي 🥲",
+    "ولا يهمك، الجاي بتاعك 💪😜",
+    "يلا بقى حاول تاني 😤🔥",
+    "الرقم مش عاجبه؟! 😒",
+    "معلش، مش كل الناس بتعرف تختار 😎"
+  ];
+  let lastMsg = "", toastTimer = null;
+  function toast(isYes) {
+    const arr = isYes ? MSG_YES : MSG_NO;
+    let m;
+    do { m = arr[Math.floor(Math.random() * arr.length)]; } while (m === lastMsg && arr.length > 1);
+    lastMsg = m;
+    const t = $("toast");
+    t.textContent = m;
+    t.className = "toast " + (isYes ? "yes" : "no") + " show";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+  }
+
   // توحيد الأرقام العربية/الفارسية للإنجليزي عشان البحث يشتغل بأي كيبورد
   const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩", FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
   function norm(s) {
