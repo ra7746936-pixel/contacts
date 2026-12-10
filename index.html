@@ -59,6 +59,7 @@
   .shop { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .phone { font-size: 14px; color: var(--primary); text-decoration: none; direction: ltr; unicode-bidi: embed; display: inline-block; }
   .by { font-size: 11.5px; color: var(--muted); margin-inline-start: 8px; }
+  .meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
   .pill { border: 0; border-radius: 20px; padding: 6px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; }
   .pill.yes { background: var(--ok-soft); color: var(--ok); }
   .pill.no { background: var(--bad-soft); color: var(--bad); }
@@ -341,16 +342,40 @@
   $("search").oninput = render;
 
   // ---------- العرض ----------
+  // توحيد الأرقام العربية/الفارسية للإنجليزي عشان البحث يشتغل بأي كيبورد
+  const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩", FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+  function norm(s) {
+    return String(s == null ? "" : s)
+      .replace(/[٠-٩]/g, (d) => AR_DIGITS.indexOf(d))
+      .replace(/[۰-۹]/g, (d) => FA_DIGITS.indexOf(d))
+      .toLowerCase();
+  }
+  // تاريخ التسجيل: 10/12/2026 • 15:20 (النهاردة)
+  function fmtDate(ms) {
+    const d = new Date(ms), now = new Date();
+    const dayStart = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((dayStart(now) - dayStart(d)) / 86400000);
+    const date = d.toLocaleDateString("en-GB");
+    const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const tag = diff === 0 ? " (النهاردة)" : diff === 1 ? " (امبارح)" : "";
+    return date + " • " + time + tag;
+  }
+
   function render() {
     $("cAll").textContent = items.length;
     $("cYes").textContent = items.filter((i) => i.got).length;
     $("cNo").textContent = items.filter((i) => !i.got).length;
 
-    const q = $("search").value.trim().toLowerCase();
+    const q = norm($("search").value.trim());
+    const qDigits = q.replace(/\D/g, "");
     const shown = items.filter((i) => {
       if (filter === "yes" && !i.got) return false;
       if (filter === "no" && i.got) return false;
-      return !q || ((i.name || "") + " " + (i.shop || "") + " " + (i.phone || "")).toLowerCase().includes(q);
+      if (!q) return true;
+      const text = norm((i.name || "") + " " + (i.shop || "") + " " + (i.phone || ""));
+      if (text.includes(q)) return true;
+      // بحث بالأرقام بس (يتجاهل المسافات والشرطات)
+      return qDigits.length > 0 && norm(i.phone).replace(/\D/g, "").includes(qDigits);
     });
     shown.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 
@@ -382,10 +407,14 @@
       p.className = "phone"; p.textContent = i.phone;
       p.href = "tel:" + String(i.phone).replace(/[^\d+]/g, "");
       info.appendChild(p);
-      if (i.addedBy) {
-        const by = document.createElement("span");
-        by.className = "by"; by.textContent = "سجّله: " + i.addedBy.split("@")[0];
-        info.appendChild(by);
+      const parts = [];
+      if (i.createdAt) parts.push(fmtDate(i.createdAt));
+      if (i.addedBy) parts.push("سجّله: " + i.addedBy.split("@")[0]);
+      if (parts.length) {
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = parts.join(" • ");
+        info.appendChild(meta);
       }
 
       const pill = document.createElement("button");
