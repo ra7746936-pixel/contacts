@@ -64,6 +64,13 @@
   .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   .toast.yes { background: #16a34a; }
   .toast.no { background: #dc2626; }
+  .det-name { font-size: 20px; font-weight: 700; text-align: center; margin-bottom: 4px; }
+  .det-shop { text-align: center; color: var(--muted); margin-bottom: 10px; }
+  .det-phone { font-size: 26px; font-weight: 700; direction: ltr; text-align: center; color: var(--primary); background: var(--primary-soft); border-radius: 12px; padding: 14px; margin: 8px 0 12px; user-select: all; -webkit-user-select: all; word-break: break-all; }
+  .det-status { text-align: center; font-weight: 600; margin-bottom: 6px; }
+  .det-status.yes { color: var(--ok); }
+  .det-status.no { color: var(--bad); }
+  .det-meta { text-align: center; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
   .menu-btn { background: none; border: 0; color: var(--muted); font-size: 24px; line-height: 1; width: 40px; height: 40px; border-radius: 10px; cursor: pointer; flex-shrink: 0; }
   .menu-btn:active { background: var(--bg); }
   .pill { border: 0; border-radius: 20px; padding: 6px 12px; font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; }
@@ -172,6 +179,20 @@
     <button class="act-btn act-edit" id="actEdit">✎ تعديل</button>
     <button class="act-btn act-del" id="actDel">🗑 مسح العميل</button>
     <button class="act-btn act-cancel" id="actCancel">إلغاء</button>
+  </div>
+</div>
+
+<!-- نافذة تفاصيل العميل -->
+<div class="overlay" id="detOverlay">
+  <div class="sheet">
+    <div class="det-name" id="detName"></div>
+    <div class="det-shop" id="detShop"></div>
+    <div class="det-phone" id="detPhone"></div>
+    <div class="det-status" id="detStatus"></div>
+    <div class="det-meta" id="detMeta"></div>
+    <button class="act-btn act-pin" id="detCopy">📋 نسخ الرقم</button>
+    <button class="act-btn act-edit" id="detCall">📞 اتصال</button>
+    <button class="act-btn act-cancel" id="detClose">إغلاق</button>
   </div>
 </div>
 
@@ -353,9 +374,15 @@
   // ---------- العرض ----------
   // رسايل عشوائية بتظهر مع كل عميل جديد — زوّد عليها براحتك
   const MSG_YES = [
-    "أشطر بنوتة في الدنيا 💪✨",
+    "بحبك 😍❤️",
+    "بعشقك 😘💖",
     "أحلى حد يشتغل 😍🔥",
-    "بحبك❤️😘"
+    "أشطر بنوتة في الدنيا 💪✨",
+    "إيه الحلاوة دي 🤩",
+    "المزّة بتاعتي 😎🔥",
+    "بموت فيكي 😍💘",
+    "أحلى مزّة في الدنيا 👑😍",
+    "تسلم إيدك ينوّر عيني 🙌👀❤️"
   ];
   const MSG_NO = [
     "وشك فقر كده 😂💔",
@@ -440,9 +467,8 @@
         s.className = "shop"; s.textContent = i.shop;
         info.appendChild(s);
       }
-      const p = document.createElement("a");
+      const p = document.createElement("span");
       p.className = "phone"; p.textContent = i.phone;
-      p.href = "tel:" + String(i.phone).replace(/[^\d+]/g, "");
       info.appendChild(p);
       const parts = [];
       if (i.createdAt) parts.push(fmtDate(i.createdAt));
@@ -466,10 +492,52 @@
       menu.setAttribute("aria-label", "خيارات");
       menu.onclick = () => openActions(i);
 
+      // الضغط على بيانات العميل بيفتح التفاصيل
+      info.style.cursor = "pointer";
+      info.onclick = () => openDetails(i);
+
       row.append(info, pill, menu);
       list.appendChild(row);
     });
   }
+
+  // ---------- نافذة تفاصيل العميل ----------
+  let detItem = null;
+  function openDetails(item) {
+    detItem = item;
+    $("detName").textContent = item.name;
+    $("detShop").textContent = item.shop ? "🏪 " + item.shop : "";
+    $("detShop").style.display = item.shop ? "block" : "none";
+    $("detPhone").textContent = item.phone;
+    $("detStatus").textContent = item.got ? "✅ خد رقمي" : "❌ مخدش رقمي";
+    $("detStatus").className = "det-status " + (item.got ? "yes" : "no");
+    const parts = [];
+    if (item.createdAt) parts.push(fmtDate(item.createdAt));
+    if (item.addedBy) parts.push("سجّله: " + item.addedBy.split("@")[0]);
+    $("detMeta").textContent = parts.join(" • ");
+    $("detCopy").textContent = "📋 نسخ الرقم";
+    $("detOverlay").classList.add("show");
+  }
+  const closeDetails = () => $("detOverlay").classList.remove("show");
+  $("detClose").onclick = closeDetails;
+  $("detOverlay").onclick = (e) => { if (e.target === $("detOverlay")) closeDetails(); };
+  $("detCopy").onclick = async () => {
+    const text = String(detItem.phone);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      ta.remove();
+    }
+    $("detCopy").textContent = "اتنسخ ✓";
+  };
+  $("detCall").onclick = () => {
+    const digits = String(detItem.phone).replace(/[^\d+]/g, "");
+    if (digits.length < 6) { alert("مفيش رقم صالح للاتصال"); return; }
+    location.href = "tel:" + digits;
+  };
 
   // ---------- نافذة الخيارات ----------
   function openActions(item) {
